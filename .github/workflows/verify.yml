@@ -1,0 +1,57 @@
+name: Verify
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    outputs:
+      installed: ${{ steps.unpack.outputs.installed }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      - if: hashFiles('XeeShield-Public.zip') != ''
+        uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Install and verify initial release
+        id: unpack
+        if: hashFiles('XeeShield-Public.zip') != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          [ "$(git ls-files)" = "$(printf '%s\n' .github/workflows/verify.yml XeeShield-Public.zip)" ]
+          echo "9874eefe748ea7377e912a05f380301e6095b61f2eda845940465c625d3df3e4  XeeShield-Public.zip" | sha256sum -c -
+          unzip -n XeeShield-Public.zip -x '.github/workflows/verify.yml'
+          npm run verify
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm XeeShield-Public.zip
+          git add -A
+          git commit -m "Release XeeShield 1.0.0"
+          git push origin HEAD:main
+          echo "installed=true" >> "$GITHUB_OUTPUT"
+
+  local-tests:
+    needs: install
+    if: ${{ !cancelled() && (needs.install.result == 'skipped' || (needs.install.result == 'success' && needs.install.outputs.installed != 'true')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      matrix:
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238
+        with:
+          node-version: ${{ matrix.node }}
+          package-manager-cache: false
+      - run: npm run verify
