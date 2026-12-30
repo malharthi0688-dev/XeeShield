@@ -1,0 +1,9 @@
+10:15:12  INFO  Support callback
+      البريد: noor@example.org
+      الهاتف: ٠٥٠ ٠٠٠ ٠٠٠٠
+      كلمة المرور: "مثال تجريبي"
+      Cookie: sid=demo; theme=dark
+10:15:14  POST /callback → 504
+      host=[2001:db8::a]:443
+10:15:15  RETRY noor@example.org
+      timeout=2000ms

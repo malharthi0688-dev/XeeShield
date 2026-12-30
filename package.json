@@ -1,0 +1,17 @@
+{
+  "name": "xeeshield",
+  "version": "1.0.0",
+  "description": "Local, bilingual log redaction for bug reports. Offline HTML and a small stdin CLI.",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": { "node": ">=20" },
+  "exports": "./src/redact.mjs",
+  "bin": { "xeeshield": "./src/cli.mjs" },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "verify": "npm test && node scripts/build.mjs --check && node scripts/fixtures.mjs",
+    "benchmark": "node scripts/fixtures.mjs"
+  }
+}

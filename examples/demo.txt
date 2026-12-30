@@ -1,0 +1,9 @@
+09:41:02  INFO   Starting sign-in
+09:41:03  POST   /api/session
+      user=salma@example.com
+      ip=192.0.2.45:8443
+      Authorization: Bearer demo_782
+09:41:04  ERROR  401 Unauthorized
+      at /Users/Salma/app/login.ts:42
+09:41:05  RETRY  salma@example.com
+      from 192.0.2.45

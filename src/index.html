@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src '%%JS_HASH%%'; style-src '%%CSS_HASH%%'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; worker-src 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="Redact common secrets and personal data from logs in your browser. No upload, no account. Review the result before sharing.">
+<title>XeeShield · Log redactor</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Cpath%20fill='%235c43da'%20d='M16%201L30%206V15Q29%2026%2016%2031Q3%2026%202%2015V6Z'/%3E%3Cpath%20stroke='white'%20stroke-width='3'%20d='M10%209L22%2021M22%209L10%2021'/%3E%3C/svg%3E">
+<style>%%CSS%%</style>
+</head>
+<body>
+<svg class="sprites" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="i-mark" viewBox="0 0 40 44">
+    <path fill="currentColor" d="M20 1 38 7.5V20c0 10-7.1 17.9-18 23C9 38 2 30 2 20V7.5Z"/>
+    <path fill="white" d="M8 12h6.8L20 18.7l5.3-6.7H32l-8.4 10L30 30a28 28 0 0 1-4 3.3L20 25.5l-5.9 7.8A29 29 0 0 1 10 30l6.5-8Z"/>
+  </symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 5v2"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 13A9.1 9.1 0 0 1 11 3a9 9 0 1 0 10 10Z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9.2 9a2.9 2.9 0 1 1 4.5 2.45Q12 12.5 12 14m0 3h.01"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.2" ry="9.5"/><path d="M3 12h18"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M5 4a2 2 0 0 1 2-2h6l6 6v12a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2ZM13 2v6h6m-10 5h6m-6 4h4"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2 20 5v6q0 7-8 11-8-4-8-11V5ZM8.5 11.5l2.5 2.6 4.7-5"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4M12 15V3M7 8l5-5 5 5"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4M12 3v12m-5-5 5 5 5-5"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="12" height="13" rx="2"/><path d="M15 5V4a1.5 1.5 0 0 0-1.5-1.5h-9A1.5 1.5 0 0 0 3 4v10a1.5 1.5 0 0 0 1.5 1.5H5"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="M8 7 3 12l5 5m8-10 5 5-5 5M14 4l-4 16"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 1.8 8"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></symbol>
+</svg>
+<header>
+  <div class="wrap bar">
+    <div class="brand" dir="ltr"><svg aria-hidden="true"><use href="#i-mark"/></svg>XeeShield</div>
+    <div class="toptools">
+      <span class="privacy"><svg><use href="#i-lock"/></svg><span data-t="local"></span></span>
+      <button id="helpBtn" class="icon" data-tip="help"><svg><use href="#i-help"/></svg></button>
+      <button id="theme" class="icon" data-tip="theme"><svg><use href="#i-moon"/></svg></button>
+      <button id="lang" class="compact border"><svg><use href="#i-globe"/></svg><span lang="ar">العربية</span></button>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <section class="intro">
+    <div><h1 data-t="title">Log redactor</h1><p data-t="subtitle"></p></div>
+    <svg class="art" viewBox="0 0 280 150" aria-hidden="true" fill="none">
+      <defs>
+        <linearGradient id="purple" x1="0" x2=".8" y2=".9"><stop stop-color="#a999ff"/><stop offset="1" stop-color="#5d46db"/></linearGradient>
+        <linearGradient id="paper" x2=".9" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#edebff"/></linearGradient>
+        <pattern id="grid" patternUnits="userSpaceOnUse" width="12" height="12"><circle cx="3" cy="3" r=".9" fill="#9484e0" opacity=".5"/></pattern>
+      </defs>
+      <rect x="1" y="20" width="276" height="120" fill="url(#grid)"/>
+      <g transform="translate(46 52) rotate(-13)">
+        <rect width="132" height="85" rx="12" fill="#c8befa" stroke="#b1a1fc"/>
+        <rect x="9" y="7" width="133" height="85" rx="12" fill="url(#purple)" stroke="#7056ee"/>
+      </g>
+      <g transform="translate(81 18) rotate(7)">
+        <rect y="4" width="137" height="103" rx="12" fill="#beb1fe" stroke="#9984f4"/>
+        <rect width="137" height="103" rx="12" fill="url(#paper)" stroke="#a699ee"/>
+        <g fill="#b0a7e2"><circle cx="16" cy="12" r="2.4"/><circle cx="24" cy="12" r="2.4"/><circle cx="32" cy="12" r="2.4"/></g>
+        <path stroke="#dcd7f5" d="M1 23h135"/>
+        <path stroke="#c2b9f2" stroke-width="5" stroke-linecap="round" d="M17 39h31m48 0h20M17 54h12m58 0h9M17 69h30m-30 15h14m11 0h24"/>
+        <path stroke="#6750e4" stroke-width="8" stroke-linecap="round" d="M61 39h21M43 54h29M61 69h41"/>
+      </g>
+      <g transform="translate(178 70) rotate(-8)">
+        <path fill="#4530b0" stroke="#4530b0" stroke-width="4" d="M32 1 61 12v21q0 20-29 35Q3 53 3 33V12Z"/>
+        <path fill="url(#purple)" stroke="white" stroke-width="2.7" d="M30 0 59 11v19q0 20-29 35Q1 50 1 30V11Z"/>
+        <path d="M22 29v-5a8 8 0 0 1 16 0v5" stroke="white" stroke-width="4"/>
+        <rect x="16" y="27" width="28" height="19" rx="4" fill="white"/>
+        <path stroke="#674ee7" stroke-width="4" stroke-linecap="round" d="M30 35v4"/>
+      </g>
+      <path d="M234 18q1 11 12 12-11 1-12 12-1-11-12-12 11-1 12-12M33 82q1 8 9 9-8 1-9 9-1-8-9-9 8-1 9-9" fill="#8d7bfa"/>
+    </svg>
+  </section>
+  <noscript>Enable JavaScript to redact logs. يتطلب تشغيل الأداة تفعيل جافاسكربت.</noscript>
+  <div id="error" role="alert" hidden></div>
+  <div class="work" id="work">
+    <section class="panel" id="sourcePanel">
+      <div class="panelHead">
+        <div class="heading"><svg><use href="#i-doc"/></svg><h2 id="inputTitle" data-t="input"></h2><span class="tag" id="sample" data-t="sample"></span></div>
+        <div class="actions">
+          <input id="file" type="file" accept=".log,.txt,.json,.jsonl,.csv,.yaml,.yml,.md,text/plain,application/json" hidden>
+          <button id="upload" class="compact" data-tip="upload"><svg><use href="#i-upload"/></svg><span data-t="upload"></span></button>
+          <button class="icon" id="clear" data-tip="clear"><svg><use href="#i-trash"/></svg></button>
+        </div>
+      </div>
+      <div class="editor">
+        <textarea id="input" aria-labelledby="inputTitle" dir="ltr" spellcheck="false" autocorrect="off" autocomplete="off" autocapitalize="off" translate="no" disabled></textarea>
+        <div class="dropLabel" data-t="drop"></div>
+      </div>
+      <div class="toolbar">
+        <button class="compact faded" id="example"><svg><use href="#i-reset"/></svg><span data-t="load"></span></button>
+        <button class="compact border" id="mask"><svg><use href="#i-plus"/></svg><span id="maskText"></span></button>
+      </div>
+    </section>
+    <section class="panel" id="resultPanel">
+      <div class="panelHead">
+        <div class="heading"><svg><use href="#i-shield"/></svg><h2 id="resultTitle" data-t="output"></h2></div>
+        <div class="actions">
+          <span id="total" class="tag" role="status"></span>
+          <button id="download" class="icon" data-tip="download" disabled><svg><use href="#i-download"/></svg></button>
+        </div>
+      </div>
+      <div class="editor">
+        <pre id="output" aria-labelledby="resultTitle" tabindex="0" dir="ltr" translate="no"></pre>
+      </div>
+      <div class="toolbar end">
+        <button class="compact border" id="markdown" data-tip="mdTip" disabled><svg><use href="#i-code"/></svg><span data-t="md"></span></button>
+        <button class="compact primary" id="copy" disabled><svg><use href="#i-copy"/></svg><span data-t="copy"></span></button>
+      </div>
+    </section>
+  </div>
+  <section class="summary" aria-labelledby="summaryTitle">
+    <h2 data-t="summary" id="summaryTitle"></h2>
+    <div id="counts"></div>
+    <span id="size" dir="auto"></span>
+  </section>
+  <p class="notice"><svg><use href="#i-info"/></svg><span id="notice"></span></p>
+  <footer><bdi>XeeShield v%%VERSION%%</bdi><span>·</span><button id="more" data-t="help"></button></footer>
+</main>
+<dialog id="helpBox" aria-labelledby="helpTitle">
+  <div class="line"><h2 data-t="help" id="helpTitle"></h2><button class="icon close" data-tip="close"><svg><use href="#i-x"/></svg></button></div>
+  <div id="guide"></div>
+</dialog>
+<dialog id="customBox" aria-labelledby="wordTitle">
+  <div class="line"><h2 data-t="custom" id="wordTitle"></h2><button class="icon close" data-tip="close"><svg><use href="#i-x"/></svg></button></div>
+  <p data-t="termsHint" id="termsHint"></p>
+  <div id="termEntry">
+    <input id="term" dir="auto" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" aria-labelledby="wordTitle" aria-describedby="termsHint">
+    <button class="primary compact" id="addTerm" data-t="add"></button>
+  </div>
+  <p id="termError" role="alert"></p>
+  <div id="terms"></div>
+  <button class="compact border close" data-t="done"></button>
+</dialog>
+<dialog id="manualBox" aria-labelledby="manualTitle">
+  <div class="line"><h2 data-t="manual" id="manualTitle"></h2><button class="icon close" data-tip="close"><svg><use href="#i-x"/></svg></button></div>
+  <p data-t="manualHelp"></p>
+  <textarea id="manualOutput" readonly dir="ltr" spellcheck="false" aria-labelledby="manualTitle"></textarea>
+</dialog>
+<div id="toast" role="status" hidden></div>
+<script type="module">%%JS%%</script>
+</body>
+</html>
