@@ -1,0 +1,1741 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-JnyanzDshDGTAcQe/z9CCAYOicYIxVR2gFaXXK+RXZU='; style-src 'sha256-Kx1W+TNnjw9f16ps74vuOZdzFl9IePvuS8zoj7lY3bs='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; worker-src 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="Redact common secrets and personal data from logs in your browser. No upload, no account. Review the result before sharing.">
+<title>XeeShield · Log redactor</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Cpath%20fill='%235c43da'%20d='M16%201L30%206V15Q29%2026%2016%2031Q3%2026%202%2015V6Z'/%3E%3Cpath%20stroke='white'%20stroke-width='3'%20d='M10%209L22%2021M22%209L10%2021'/%3E%3C/svg%3E">
+<style>:root {
+  color-scheme: light;
+  --page: #f6f7fc;
+  --card: #fff;
+  --ink: #181933;
+  --text: #373950;
+  --muted: #676b84;
+  --accent: #6147df;
+  --border: #dedfeb;
+  --faint: #f5f4fc;
+  --divider: #ebecf3;
+  --tint: #efedff;
+  --green: #08764f;
+  --mint: #def7eb;
+  --danger: #ae2543;
+  --ring: rgba(99, 74, 229, 0.35);
+  --radius: 17px;
+  --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, 'Noto Sans Arabic', sans-serif;
+  --mono: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+}
+:root.dark {
+  color-scheme: dark;
+  --page: #10111b;
+  --card: #1c1e2f;
+  --ink: #f4f3ff;
+  --text: #e0e1fa;
+  --muted: #adb2d1;
+  --accent: #b4a5ff;
+  --border: #393b52;
+  --faint: #2c2e43;
+  --divider: #31344c;
+  --tint: #35315c;
+  --green: #76eac7;
+  --mint: #143f38;
+  --danger: #fda6b2;
+  --ring: #916bf4;
+}
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+html {
+  background: var(--page);
+  color: var(--ink);
+  font: 16px/1.5 var(--sans);
+}
+body,
+h1,
+h2,
+p,
+pre {
+  margin: 0;
+}
+svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+  flex-shrink: 0;
+  pointer-events: none;
+}
+.sprites {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+button,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 14px;
+  padding: 0;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+button:hover:not(:disabled) {
+  background: var(--faint);
+  color: var(--accent);
+}
+button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+button:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+:focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
+}
+.icon {
+  width: 36px;
+  height: 36px;
+  color: var(--muted);
+}
+.icon svg {
+  width: 19px;
+  height: 19px;
+}
+.compact {
+  padding: 0 14px;
+  height: 39px;
+  color: var(--text);
+  white-space: nowrap;
+}
+.border {
+  border-color: var(--border);
+  box-shadow: 0 1px 2px #1b154607;
+  background: var(--card);
+}
+.primary {
+  background: #6045dc;
+  color: white;
+  padding-inline: 19px;
+  box-shadow: 0 2px 4px #1e084416;
+}
+.primary:hover:not(:disabled) {
+  color: white;
+  background: #5035c8;
+}
+.wrap {
+  width: min(1180px, 91%);
+  margin: auto;
+}
+header {
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+}
+.bar,
+.brand,
+.toptools,
+.privacy,
+.intro,
+.panelHead,
+.heading,
+.actions,
+.toolbar,
+.summary,
+#counts,
+footer,
+.line,
+#termEntry,
+.word {
+  display: flex;
+  align-items: center;
+}
+.bar,
+.panelHead,
+.intro,
+.line,
+.word,
+.toolbar {
+  justify-content: space-between;
+}
+.bar {
+  height: 74px;
+}
+.brand {
+  font-size: 24px;
+  letter-spacing: -1.25px;
+  font-weight: 750;
+  gap: 10px;
+}
+.brand svg {
+  width: 33px;
+  height: 37px;
+  stroke: none;
+  color: var(--accent);
+}
+.dark .brand svg {
+  color: #8063ec;
+}
+.toptools {
+  gap: 5px;
+}
+#lang {
+  margin-inline-start: 12px;
+  height: 36px;
+  min-width: 87px;
+  font-weight: 600;
+  font-size: 14px;
+}
+.privacy {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--green);
+  gap: 6px;
+  padding-inline-end: 19px;
+  border-inline-end: 1px solid var(--border);
+  margin-inline-end: 6px;
+}
+.privacy svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2;
+}
+.intro {
+  min-height: 163px;
+  position: relative;
+}
+.intro > div {
+  padding-block: 25px;
+}
+h1 {
+  font-size: clamp(34px, 3.5vw, 48px);
+  line-height: 1.18;
+  letter-spacing: -1.9px;
+  font-weight: 720;
+}
+.intro p {
+  color: var(--muted);
+  font-size: 17px;
+  line-height: 1.55;
+  margin-top: 9px;
+}
+.art {
+  width: 248px;
+  height: auto;
+  margin-inline-end: 15px;
+  stroke: none;
+}
+.work {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 20px;
+}
+.panel {
+  min-width: 0;
+  overflow: hidden;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow:
+    0 4px 14px #1b1d5705,
+    0 1px 3px #1b1d5704;
+}
+.panelHead,
+.toolbar {
+  padding: 0 20px;
+  gap: 8px;
+}
+.panelHead {
+  height: 65px;
+  border-bottom: 1px solid var(--divider);
+}
+h2 {
+  font-size: 17px;
+  letter-spacing: -0.35px;
+  line-height: 1.35;
+}
+.heading {
+  gap: 10px;
+}
+.heading svg {
+  width: 21px;
+  height: 21px;
+  color: var(--accent);
+}
+#resultPanel .heading svg {
+  color: var(--green);
+}
+.tag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.6;
+  padding: 2px 9px;
+  border-radius: 6px;
+  background: var(--tint);
+  color: var(--accent);
+  white-space: nowrap;
+}
+#total {
+  color: var(--green);
+  background: var(--mint);
+  border-radius: 16px;
+}
+#total.idle {
+  color: var(--muted);
+  background: var(--faint);
+}
+.actions {
+  gap: 9px;
+  margin-inline-end: -6px;
+}
+#upload {
+  font-size: 13px;
+  padding-inline: 8px;
+  height: 35px;
+}
+#upload svg {
+  width: 16px;
+}
+#clear:hover {
+  color: var(--danger);
+}
+.editor {
+  height: clamp(300px, 36vh, 490px);
+  position: relative;
+}
+#input,
+#output,
+#manualOutput {
+  width: 100%;
+  height: 100%;
+  padding: 20px 21px;
+  display: block;
+  margin: 0;
+  resize: none;
+  border: 0;
+  border-radius: 0;
+  font: 14px/1.92 var(--mono);
+  letter-spacing: -0.2px;
+  text-align: left;
+  white-space: pre-wrap;
+  word-break: break-word;
+  tab-size: 2;
+  overflow-wrap: anywhere;
+  overflow: auto;
+  background: transparent;
+  color: var(--text);
+  font-variant-ligatures: none;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+#input:focus,
+#output:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+#input::placeholder,
+.empty {
+  font: 15px/1.7 var(--sans);
+  color: var(--muted);
+  letter-spacing: normal;
+}
+.dropLabel {
+  position: absolute;
+  inset: 8px;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  border: 2px dashed var(--accent);
+  color: var(--accent);
+  border-radius: 11px;
+  background: var(--tint);
+  font-weight: bold;
+  pointer-events: none;
+}
+.dropping .dropLabel {
+  display: flex;
+}
+.toolbar {
+  height: 73px;
+  border-top: 1px solid var(--divider);
+  gap: 10px;
+}
+.toolbar.end {
+  justify-content: flex-end;
+}
+.faded {
+  color: var(--muted);
+  padding-inline: 8px;
+  margin-inline-start: -8px;
+}
+.summary {
+  margin-top: 18px;
+  min-height: 68px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--card);
+  padding: 14px 21px;
+  gap: 18px;
+}
+.summary h2 {
+  font-weight: 650;
+  font-size: 14px;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+#counts {
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+#size {
+  margin-inline-start: auto;
+  font-size: 13px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+mark,
+.chip {
+  background: var(--fill);
+  color: var(--fg);
+  border-radius: 5px;
+  font-weight: 600;
+}
+mark {
+  padding: 2px 0;
+  box-shadow: 0 0 0 1px var(--fill);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.chip {
+  display: inline-flex;
+  gap: 9px;
+  align-items: center;
+  padding: 4px 9px;
+  font-size: 12px;
+}
+.chip b {
+  font-variant-numeric: tabular-nums;
+}
+.EMAIL {
+  --fill: #ece9ff;
+  --fg: #5940c7;
+}
+.SECRET,
+.COOKIE,
+.KEY {
+  --fill: #ffe6ec;
+  --fg: #ab3051;
+}
+.IP {
+  --fill: #deefff;
+  --fg: #195da4;
+}
+.USER,
+.PHONE {
+  --fill: #ffedd8;
+  --fg: #8e4f0a;
+}
+.CUSTOM {
+  --fill: #ccf6e9;
+  --fg: #076551;
+}
+.dark .EMAIL {
+  --fill: #393268;
+  --fg: #cdc3ff;
+}
+.dark :is(.SECRET, .COOKIE, .KEY) {
+  --fill: #592c44;
+  --fg: #ffb5c9;
+}
+.dark .IP {
+  --fill: #223f62;
+  --fg: #acd9ff;
+}
+.dark :is(.USER, .PHONE) {
+  --fill: #533a22;
+  --fg: #ffcf91;
+}
+.dark .CUSTOM {
+  --fill: #214e46;
+  --fg: #98ecdb;
+}
+.notice {
+  margin: 17px 3px 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.notice svg {
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+}
+footer {
+  gap: 11px;
+  padding: 28px 2px 23px;
+  color: var(--muted);
+  font-size: 13px;
+}
+footer button {
+  font-size: inherit;
+  color: var(--muted);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+dialog {
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  box-shadow: 0 24px 75px #16123740;
+  background: var(--card);
+  color: var(--ink);
+  width: min(500px, 94%);
+  padding: 24px;
+  max-height: 87vh;
+}
+dialog::backdrop {
+  background: #17133170;
+}
+dialog h2 {
+  font-size: 21px;
+}
+dialog p {
+  color: var(--muted);
+  font-size: 14px;
+  margin: 6px 0 16px;
+}
+dialog h3 {
+  font-size: 15px;
+  margin: 20px 0 4px;
+}
+#termEntry {
+  gap: 10px;
+}
+#term,
+#manualOutput {
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--page);
+  padding: 8px 12px;
+  min-width: 0;
+  flex: 1;
+}
+#manualOutput {
+  height: 190px;
+}
+#terms {
+  font-family: var(--mono);
+  margin-block: 12px;
+  max-height: 35vh;
+  overflow: auto;
+}
+.word {
+  border-bottom: 1px solid var(--border);
+  padding: 4px;
+  font-size: 14px;
+  gap: 10px;
+}
+.word bdi {
+  overflow-wrap: anywhere;
+}
+#termError,
+#error {
+  color: var(--danger);
+  font-size: 14px;
+  margin: 8px 0;
+}
+#error {
+  padding: 10px;
+  background: var(--card);
+  border: 1px solid var(--danger);
+  border-radius: 10px;
+}
+#toast {
+  position: fixed;
+  bottom: 28px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--ink);
+  color: var(--card);
+  font-weight: 600;
+  border-radius: 12px;
+  box-shadow: 0 4px 25px #10132c23;
+  padding: 12px 20px;
+  font-size: 14px;
+  max-width: 95%;
+  width: max-content;
+  text-align: center;
+}
+:lang(ar) :is(h1, h2) {
+  letter-spacing: 0;
+  line-height: 1.55;
+}
+html[dir='rtl'] #output:has(.empty),
+html[dir='rtl'] #input:placeholder-shown {
+  text-align: right;
+  direction: rtl;
+}
+html[dir='rtl'] .art {
+  transform: scaleX(-1);
+}
+@media (min-width: 851px) and (max-width: 1110px) {
+  .wrap {
+    width: 94%;
+  }
+  .work {
+    gap: 13px;
+  }
+  .panelHead,
+  .toolbar {
+    padding-inline: 14px;
+  }
+  .heading {
+    gap: 6px;
+  }
+  h2 {
+    font-size: 15px;
+  }
+  .compact {
+    font-size: 13px;
+    padding-inline: 10px;
+  }
+  #input,
+  #output {
+    font-size: 13px;
+    padding: 16px 12px;
+  }
+  .art {
+    width: 204px;
+  }
+  .actions {
+    gap: 2px;
+  }
+}
+@media (max-width: 850px) {
+  .wrap {
+    width: min(92%, 680px);
+  }
+  .work {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .intro {
+    min-height: 142px;
+  }
+  .art {
+    width: 145px;
+    margin: 0;
+  }
+  .intro p {
+    font-size: 15px;
+  }
+  .editor {
+    height: 265px;
+  }
+  .panelHead {
+    height: 58px;
+  }
+  .toolbar {
+    height: 63px;
+  }
+  .summary {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .summary h2 {
+    order: 0;
+  }
+  #size {
+    order: 1;
+  }
+  #counts {
+    order: 2;
+    width: 100%;
+  }
+  .bar {
+    height: 64px;
+  }
+  .brand {
+    font-size: 22px;
+  }
+  .brand svg {
+    width: 30px;
+  }
+}
+@media (max-width: 610px) {
+  .wrap {
+    width: calc(100% - 30px);
+  }
+  .art {
+    display: none;
+  }
+  .intro {
+    min-height: 0;
+  }
+  .intro > div {
+    padding: 22px 2px;
+  }
+  h1 {
+    font-size: 32px;
+    letter-spacing: -1.35px;
+  }
+  .intro p {
+    margin-top: 4px;
+    font-size: 14px;
+  }
+  .privacy {
+    display: none;
+  }
+  .toptools {
+    gap: 0;
+  }
+  .brand {
+    font-size: 20px;
+    gap: 6px;
+  }
+  .brand svg {
+    width: 27px;
+  }
+  #lang {
+    padding-inline: 9px;
+    margin-inline-start: 5px;
+    min-width: 0;
+    font-size: 13px;
+    height: 34px;
+  }
+  #lang svg {
+    width: 15px;
+  }
+  .icon {
+    width: 33px;
+  }
+  .icon svg {
+    width: 18px;
+  }
+  .panelHead,
+  .toolbar,
+  .summary {
+    padding-inline: 13px;
+  }
+  .panelHead {
+    height: 53px;
+  }
+  .heading {
+    gap: 6px;
+  }
+  h2 {
+    font-size: 15px;
+  }
+  .heading svg {
+    width: 18px;
+  }
+  .actions {
+    gap: 3px;
+  }
+  .tag {
+    font-size: 11px;
+    padding-inline: 7px;
+  }
+  .editor {
+    height: 211px;
+  }
+  .compact {
+    font-size: 13px;
+    padding-inline: 10px;
+    height: 37px;
+    gap: 5px;
+  }
+  .compact svg {
+    width: 16px;
+  }
+  #upload {
+    padding: 5px;
+  }
+  .toolbar {
+    gap: 5px;
+    height: 60px;
+  }
+  #input:focus {
+    font-size: 16px;
+  }
+  #input,
+  #output {
+    font-size: 12px;
+    padding: 12px 13px;
+    line-height: 1.8;
+  }
+  .summary {
+    margin-top: 14px;
+  }
+  .notice {
+    margin-top: 12px;
+    font-size: 12px;
+  }
+  .toolbar.end .compact {
+    flex: 1;
+  }
+  footer {
+    padding-block: 20px;
+  }
+  dialog {
+    padding: 17px;
+  }
+}
+@media (max-width: 390px) {
+  #upload span,
+  #lang svg,
+  .heading svg {
+    display: none;
+  }
+  #upload {
+    width: 33px;
+  }
+  #upload svg {
+    width: 18px;
+  }
+  .toolbar .compact {
+    padding-inline: 7px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 350px) {
+  #theme,
+  .toolbar .compact svg {
+    display: none;
+  }
+  .brand {
+    font-size: 18px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  button {
+    transition: none;
+  }
+}
+</style>
+</head>
+<body>
+<svg class="sprites" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="i-mark" viewBox="0 0 40 44">
+    <path fill="currentColor" d="M20 1 38 7.5V20c0 10-7.1 17.9-18 23C9 38 2 30 2 20V7.5Z"/>
+    <path fill="white" d="M8 12h6.8L20 18.7l5.3-6.7H32l-8.4 10L30 30a28 28 0 0 1-4 3.3L20 25.5l-5.9 7.8A29 29 0 0 1 10 30l6.5-8Z"/>
+  </symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 5v2"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 13A9.1 9.1 0 0 1 11 3a9 9 0 1 0 10 10Z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9.2 9a2.9 2.9 0 1 1 4.5 2.45Q12 12.5 12 14m0 3h.01"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.2" ry="9.5"/><path d="M3 12h18"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M5 4a2 2 0 0 1 2-2h6l6 6v12a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2ZM13 2v6h6m-10 5h6m-6 4h4"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2 20 5v6q0 7-8 11-8-4-8-11V5ZM8.5 11.5l2.5 2.6 4.7-5"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4M12 15V3M7 8l5-5 5 5"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4M12 3v12m-5-5 5 5 5-5"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="12" height="13" rx="2"/><path d="M15 5V4a1.5 1.5 0 0 0-1.5-1.5h-9A1.5 1.5 0 0 0 3 4v10a1.5 1.5 0 0 0 1.5 1.5H5"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="M8 7 3 12l5 5m8-10 5 5-5 5M14 4l-4 16"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 1.8 8"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></symbol>
+</svg>
+<header>
+  <div class="wrap bar">
+    <div class="brand" dir="ltr"><svg aria-hidden="true"><use href="#i-mark"/></svg>XeeShield</div>
+    <div class="toptools">
+      <span class="privacy"><svg><use href="#i-lock"/></svg><span data-t="local"></span></span>
+      <button id="helpBtn" class="icon" data-tip="help"><svg><use href="#i-help"/></svg></button>
+      <button id="theme" class="icon" data-tip="theme"><svg><use href="#i-moon"/></svg></button>
+      <button id="lang" class="compact border"><svg><use href="#i-globe"/></svg><span lang="ar">العربية</span></button>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <section class="intro">
+    <div><h1 data-t="title">Log redactor</h1><p data-t="subtitle"></p></div>
+    <svg class="art" viewBox="0 0 280 150" aria-hidden="true" fill="none">
+      <defs>
+        <linearGradient id="purple" x1="0" x2=".8" y2=".9"><stop stop-color="#a999ff"/><stop offset="1" stop-color="#5d46db"/></linearGradient>
+        <linearGradient id="paper" x2=".9" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#edebff"/></linearGradient>
+        <pattern id="grid" patternUnits="userSpaceOnUse" width="12" height="12"><circle cx="3" cy="3" r=".9" fill="#9484e0" opacity=".5"/></pattern>
+      </defs>
+      <rect x="1" y="20" width="276" height="120" fill="url(#grid)"/>
+      <g transform="translate(46 52) rotate(-13)">
+        <rect width="132" height="85" rx="12" fill="#c8befa" stroke="#b1a1fc"/>
+        <rect x="9" y="7" width="133" height="85" rx="12" fill="url(#purple)" stroke="#7056ee"/>
+      </g>
+      <g transform="translate(81 18) rotate(7)">
+        <rect y="4" width="137" height="103" rx="12" fill="#beb1fe" stroke="#9984f4"/>
+        <rect width="137" height="103" rx="12" fill="url(#paper)" stroke="#a699ee"/>
+        <g fill="#b0a7e2"><circle cx="16" cy="12" r="2.4"/><circle cx="24" cy="12" r="2.4"/><circle cx="32" cy="12" r="2.4"/></g>
+        <path stroke="#dcd7f5" d="M1 23h135"/>
+        <path stroke="#c2b9f2" stroke-width="5" stroke-linecap="round" d="M17 39h31m48 0h20M17 54h12m58 0h9M17 69h30m-30 15h14m11 0h24"/>
+        <path stroke="#6750e4" stroke-width="8" stroke-linecap="round" d="M61 39h21M43 54h29M61 69h41"/>
+      </g>
+      <g transform="translate(178 70) rotate(-8)">
+        <path fill="#4530b0" stroke="#4530b0" stroke-width="4" d="M32 1 61 12v21q0 20-29 35Q3 53 3 33V12Z"/>
+        <path fill="url(#purple)" stroke="white" stroke-width="2.7" d="M30 0 59 11v19q0 20-29 35Q1 50 1 30V11Z"/>
+        <path d="M22 29v-5a8 8 0 0 1 16 0v5" stroke="white" stroke-width="4"/>
+        <rect x="16" y="27" width="28" height="19" rx="4" fill="white"/>
+        <path stroke="#674ee7" stroke-width="4" stroke-linecap="round" d="M30 35v4"/>
+      </g>
+      <path d="M234 18q1 11 12 12-11 1-12 12-1-11-12-12 11-1 12-12M33 82q1 8 9 9-8 1-9 9-1-8-9-9 8-1 9-9" fill="#8d7bfa"/>
+    </svg>
+  </section>
+  <noscript>Enable JavaScript to redact logs. يتطلب تشغيل الأداة تفعيل جافاسكربت.</noscript>
+  <div id="error" role="alert" hidden></div>
+  <div class="work" id="work">
+    <section class="panel" id="sourcePanel">
+      <div class="panelHead">
+        <div class="heading"><svg><use href="#i-doc"/></svg><h2 id="inputTitle" data-t="input"></h2><span class="tag" id="sample" data-t="sample"></span></div>
+        <div class="actions">
+          <input id="file" type="file" accept=".log,.txt,.json,.jsonl,.csv,.yaml,.yml,.md,text/plain,application/json" hidden>
+          <button id="upload" class="compact" data-tip="upload"><svg><use href="#i-upload"/></svg><span data-t="upload"></span></button>
+          <button class="icon" id="clear" data-tip="clear"><svg><use href="#i-trash"/></svg></button>
+        </div>
+      </div>
+      <div class="editor">
+        <textarea id="input" aria-labelledby="inputTitle" dir="ltr" spellcheck="false" autocorrect="off" autocomplete="off" autocapitalize="off" translate="no" disabled></textarea>
+        <div class="dropLabel" data-t="drop"></div>
+      </div>
+      <div class="toolbar">
+        <button class="compact faded" id="example"><svg><use href="#i-reset"/></svg><span data-t="load"></span></button>
+        <button class="compact border" id="mask"><svg><use href="#i-plus"/></svg><span id="maskText"></span></button>
+      </div>
+    </section>
+    <section class="panel" id="resultPanel">
+      <div class="panelHead">
+        <div class="heading"><svg><use href="#i-shield"/></svg><h2 id="resultTitle" data-t="output"></h2></div>
+        <div class="actions">
+          <span id="total" class="tag" role="status"></span>
+          <button id="download" class="icon" data-tip="download" disabled><svg><use href="#i-download"/></svg></button>
+        </div>
+      </div>
+      <div class="editor">
+        <pre id="output" aria-labelledby="resultTitle" tabindex="0" dir="ltr" translate="no"></pre>
+      </div>
+      <div class="toolbar end">
+        <button class="compact border" id="markdown" data-tip="mdTip" disabled><svg><use href="#i-code"/></svg><span data-t="md"></span></button>
+        <button class="compact primary" id="copy" disabled><svg><use href="#i-copy"/></svg><span data-t="copy"></span></button>
+      </div>
+    </section>
+  </div>
+  <section class="summary" aria-labelledby="summaryTitle">
+    <h2 data-t="summary" id="summaryTitle"></h2>
+    <div id="counts"></div>
+    <span id="size" dir="auto"></span>
+  </section>
+  <p class="notice"><svg><use href="#i-info"/></svg><span id="notice"></span></p>
+  <footer><bdi>XeeShield v1.0.0</bdi><span>·</span><button id="more" data-t="help"></button></footer>
+</main>
+<dialog id="helpBox" aria-labelledby="helpTitle">
+  <div class="line"><h2 data-t="help" id="helpTitle"></h2><button class="icon close" data-tip="close"><svg><use href="#i-x"/></svg></button></div>
+  <div id="guide"></div>
+</dialog>
+<dialog id="customBox" aria-labelledby="wordTitle">
+  <div class="line"><h2 data-t="custom" id="wordTitle"></h2><button class="icon close" data-tip="close"><svg><use href="#i-x"/></svg></button></div>
+  <p data-t="termsHint" id="termsHint"></p>
+  <div id="termEntry">
+    <input id="term" dir="auto" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" aria-labelledby="wordTitle" aria-describedby="termsHint">
+    <button class="primary compact" id="addTerm" data-t="add"></button>
+  </div>
+  <p id="termError" role="alert"></p>
+  <div id="terms"></div>
+  <button class="compact border close" data-t="done"></button>
+</dialog>
+<dialog id="manualBox" aria-labelledby="manualTitle">
+  <div class="line"><h2 data-t="manual" id="manualTitle"></h2><button class="icon close" data-tip="close"><svg><use href="#i-x"/></svg></button></div>
+  <p data-t="manualHelp"></p>
+  <textarea id="manualOutput" readonly dir="ltr" spellcheck="false" aria-labelledby="manualTitle"></textarea>
+</dialog>
+<div id="toast" role="status" hidden></div>
+<script type="module">// XeeShield · shared, synchronous, per-document redaction.
+// The browser build embeds this module verbatim. No I/O, global cache or telemetry.
+export const MAX_BYTES = 512 * 1024;
+export const MAX_TERMS = 24;
+export const MAX_TERM_LENGTH = 120;
+const MAX_CANDIDATES = 30000;
+const MAX_LINES = 12000;
+const encoder = new TextEncoder();
+
+export class RedactionError extends Error {
+  constructor(code) {
+    super(code);
+    this.name = 'RedactionError';
+    this.code = code;
+  }
+}
+
+// Normalize for matching only. Both digit sets map one UTF-16 unit to one unit.
+function latinDigits(s) {
+  return s.replace(/[٠-٩۰-۹]/gu, (d) => String(d.charCodeAt(0) & 15));
+}
+
+function isV6(value) {
+  if (value.length > 45 || !value.includes(':')) return false;
+  const parts = value.split('::');
+  if (parts.length > 2) return false;
+  let size = 0;
+  for (const part of parts) {
+    if (!part) continue;
+    for (const group of part.split(':')) {
+      if (!/^[0-9a-f]{1,4}$/i.test(group)) return false;
+      size++;
+    }
+  }
+  return parts.length === 2 ? size < 8 : size === 8;
+}
+
+// Avoid an unbounded search from each unmatched BEGIN marker.
+function privateBlocks(s, add) {
+  const markers = /-----(BEGIN|END) ((?:[A-Z0-9-]+ )*PRIVATE KEY(?: BLOCK)?)-----/g;
+  let start = -1;
+  let label;
+  for (const m of s.matchAll(markers)) {
+    if (m[1] === 'BEGIN' && start === -1) {
+      start = m.index;
+      label = m[2];
+    } else if (m[1] === 'END' && start !== -1 && m[2] === label) {
+      add(start, m.index + m[0].length, 'KEY');
+      start = -1;
+    }
+  }
+  if (start !== -1) add(start, s.length, 'KEY');
+}
+
+const secretName =
+  /(?:^|[^a-z0-9])["']?(?:[a-z0-9]{1,32}[_-]){0,4}(?:pass(?:word|wd|phrase)?|pwd|secret(?:[_-]?key)?|api[_-]?key|access[_-]?key(?:[_-]?id)?|token|auth(?:orization)?|session(?:[_-]?id)?|jwt|credentials?|cookies?|user[_-]?password|private[_-]?key|client[_-]?secret|(?:access|refresh|auth|id|csrf|security)[_-]?token|signature|كلمة[ _-]?(?:المرور|السر)|رمز[ _-]?الدخول|مفتاح[ _-]?الوصول)(?:\\?["'])?[ \t]*[:=][ \t]*/gi;
+const placeholder = /^\[(?:KEY|SECRET|EMAIL|IP|PHONE|USER|CUSTOM|COOKIE)_\d+\]$/;
+
+function fields(s, add) {
+  // Prefer over-masking an incomplete quote to exposing a tail of the value.
+  const fields = new RegExp(secretName);
+  let m;
+  while ((m = fields.exec(s))) {
+    let a = fields.lastIndex;
+    // Keep common null comparisons useful when a stack trace includes code.
+    if (m[0].endsWith('=') && /^={1,2}[ \t]+(?:null|undefined)\b/.test(s.slice(a, a + 48)))
+      continue;
+    const cookie = /cookies?(?:\\?["'])?[ \t]*[:=]/i.test(m[0]);
+    const kind = cookie ? 'COOKIE' : 'SECRET';
+    // Handle a second level of quoting in stringified JSON conservatively.
+    if (s.startsWith('\\"', a) || s.startsWith("\\'", a)) {
+      const nl = s.indexOf('\n', a);
+      fields.lastIndex = nl < 0 ? s.length : nl;
+      add(a, fields.lastIndex, kind);
+      continue;
+    }
+    if (/auth(?:orization)?["']?[ \t]*[:=]/i.test(m[0])) {
+      const scheme =
+        /^(?:Bearer|Basic|Token|Digest|Negotiate|ApiKey|OAuth|Bot|AWS4-HMAC-SHA256)[ \t]+/i.exec(
+          s.slice(a, a + 32),
+        );
+      if (scheme) {
+        a += scheme[0].length;
+        if (/^(?:Digest|AWS4)/i.test(scheme[0])) {
+          const end = s.indexOf('\n', a);
+          fields.lastIndex = end < 0 ? s.length : end;
+          add(a, fields.lastIndex, 'SECRET');
+          continue;
+        }
+      }
+    }
+    let end = a;
+    const quote = s[a];
+    if (quote === '"' || quote === "'") {
+      a++;
+      end = a;
+      while (end < s.length && s[end] !== quote && s[end] !== '\n') {
+        if (s[end] === '\\' && end + 1 < s.length && s[end + 1] !== '\n') end++;
+        end++;
+      }
+      fields.lastIndex = end + (s[end] === quote ? 1 : 0);
+    } else if (cookie) {
+      const nl = s.indexOf('\n', a);
+      end = nl < 0 ? s.length : nl;
+      fields.lastIndex = end;
+    } else if (
+      /(?:pass(?:word|wd|phrase)?|pwd|كلمة[ _-]?(?:المرور|السر))["']?[ \t]*[:=]/i.test(m[0])
+    ) {
+      // Unquoted passphrases can include spaces. Keep a following structured
+      // field when its name is identifiable, otherwise mask to the line end.
+      const boundary =
+        /[\r\n"']|(?<![ \t&,;])[ \t&,;]+(?=[\p{L}_][\p{L}\p{N}_.-]{0,63}[ \t]*[:=])/gu;
+      boundary.lastIndex = a;
+      end = boundary.exec(s)?.index ?? s.length;
+      fields.lastIndex = end;
+    } else {
+      while (end < s.length && !/[\s&,;}"']/.test(s[end])) end++;
+      fields.lastIndex = end;
+    }
+    if (!placeholder.test(s.slice(a, end))) add(a, end, kind);
+  }
+}
+
+function builtIns(s, add) {
+  privateBlocks(s, add);
+  fields(s, add);
+  // Only the named group is replaced. Boundaries and punctuation stay intact.
+  function match(pattern, kind) {
+    for (const m of s.matchAll(pattern)) {
+      const [start, end] = m.indices.groups.value;
+      if (!placeholder.test(m.groups.value)) add(start, end, kind);
+    }
+  }
+  match(/\bbearer[ \t]+(?<value>[a-z0-9._~+/\-=]{4,})/dgi, 'SECRET');
+  match(
+    /(?:^|[ \t])--(?:password|passwd|token|api-key|secret)[ \t]+(?<value>"(?:\\.|[^"\\\n])*"|'[^'\n]*'|[^\s]+)/dgi,
+    'SECRET',
+  );
+  match(/[?&](?:key|sig|code|authkey|apikey|sso|ticket)=(?<value>[^&\s#"']+)/dgi, 'SECRET');
+  match(/\b[a-z][a-z0-9+.-]{0,25}:\/\/(?<value>[^\s/?#]+)@/dgi, 'SECRET');
+  match(
+    /(?<![\w-])(?<value>(?:gh[pousr]_|github_pat_|sk[-_]|rk_live_|xox[baprs]-|npm_|glpat-|pypi-|hf_|AIza)[a-zA-Z0-9_=-]{12,}|(?:AKIA|ASIA)[A-Z0-9]{16}|eyJ[a-zA-Z0-9_-]{5,}\.[\w-]{4,}\.[\w-]*)/dg,
+    'SECRET',
+  );
+  match(
+    /(?<![\p{L}\p{N}._%+!-])(?<value>[\p{L}\p{N}._%+!-][\p{L}\p{N}._%+'!-]{0,127}@(?:[\p{L}\p{N}-]{1,63}\.)+[\p{L}]{2,63})(?![\p{L}\p{N}-])/dgu,
+    'EMAIL',
+  );
+  match(
+    /(?:\/(?:Users|home)\/|[a-z]:[\\/]{1,2}Users[\\/]{1,2})(?<value>[^\\/\r\n"':<>]+?)(?=[\\/]|$)/dgim,
+    'USER',
+  );
+  match(
+    /(?<![\d.])(?<value>(?:(?:25[0-5]|2[0-4]\d|1\d\d|0?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|0?\d?\d))(?!\d|\.\d)/dg,
+    'IP',
+  );
+  // Group maximal address-shaped runs. A trailing colon may introduce text.
+  for (const m of s.matchAll(/[a-f0-9:]+/gi)) {
+    const raw = m[0];
+    if (raw.length < 3 || !raw.includes(':')) continue;
+    const val = raw.endsWith(':') && !raw.endsWith('::') ? raw.slice(0, -1) : raw;
+    if (isV6(val)) add(m.index, m.index + val.length, 'IP');
+    else if (val.startsWith(':') && isV6(val.slice(1))) {
+      // A compact field such as ip:2001:db8::1 has a separator before the IP.
+      add(m.index + 1, m.index + val.length, 'IP');
+    }
+  }
+  // International numbers with a leading '+', and Saudi mobile formats.
+  match(
+    /(?<!\d)(?<value>(?:(?:(?:\+|00)?966[ .-]?(?:\(0\)[ .-]?)?|0)5(?:[ .-]?\d){8}|\+[1-9](?:[ ()-]{0,3}\d){7,14}))(?!\d)/dg,
+    'PHONE',
+  );
+}
+
+function customMatches(s, terms, add) {
+  for (const term of terms) {
+    // Literal matching with overlaps, including the last 'a' of 'ababa' for 'aba'.
+    let pos = 0;
+    while ((pos = s.indexOf(term, pos)) >= 0) {
+      add(pos, pos + term.length, 'CUSTOM');
+      pos++;
+    }
+  }
+}
+
+function unify(ranges) {
+  // Never discard the uncovered tail of an overlapping detection.
+  ranges.sort((a, b) => a.a - b.a || b.b - a.b);
+  const merged = [];
+  for (const hit of ranges) {
+    const last = merged.at(-1);
+    if (!last || hit.a >= last.b) {
+      merged.push(hit);
+    } else if (hit.b > last.b) {
+      last.b = hit.b;
+    }
+  }
+  return merged;
+}
+
+/**
+ * Returns redacted text, counts and output offsets. Never returns the lookup
+ * table or matched source values. Unrecognized data may remain in text.
+ */
+export function redact(input, { terms = [] } = {}) {
+  if (typeof input !== 'string') throw new RedactionError('input');
+  if (input.length > MAX_BYTES || encoder.encode(input).length > MAX_BYTES)
+    throw new RedactionError('size');
+  if (input.includes('\0')) throw new RedactionError('binary');
+  if (
+    !Array.isArray(terms) ||
+    terms.length > MAX_TERMS ||
+    terms.some(
+      (t) => typeof t !== 'string' || !t.trim() || t.length > MAX_TERM_LENGTH || /[\r\n]/.test(t),
+    )
+  )
+    throw new RedactionError('term');
+
+  const normalized = input.replace(/\r\n?/g, '\n');
+  // Discard ANSI CSI escapes and common invisible direction/zero-width marks.
+  const stripFormatting = (text) =>
+    text.replace(
+      /\x1b\[[0-?]*[ -/]*[@-~]|[\x01-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g,
+      '',
+    );
+  const source = stripFormatting(normalized);
+  const exact = terms.map(stripFormatting);
+  if (exact.some((t) => !t.trim())) throw new RedactionError('term');
+  if (source.split('\n').length > MAX_LINES) throw new RedactionError('lines');
+  const candidates = [];
+  function add(a, b, kind) {
+    if (a >= b) return;
+    if (candidates.length >= MAX_CANDIDATES) throw new RedactionError('complexity');
+    candidates.push({ a, b, kind });
+  }
+  builtIns(latinDigits(source), add);
+  customMatches(source, new Set(exact), add);
+
+  const taken = new Set(source.match(/\[[A-Z]+_\d+\]/g) || []);
+  const aliases = new Map();
+  const serial = {};
+  const counts = {};
+  const marks = [];
+  let text = '';
+  let from = 0;
+  for (const { a, b, kind } of unify(candidates)) {
+    const key = kind + '\n' + source.slice(a, b);
+    let label = aliases.get(key);
+    if (!label) {
+      do {
+        serial[kind] = (serial[kind] || 0) + 1;
+        label = '[' + kind + '_' + serial[kind] + ']';
+      } while (taken.has(label));
+      aliases.set(key, label);
+    }
+    text += source.slice(from, a);
+    const start = text.length;
+    text += label;
+    marks.push({ start, end: text.length, kind });
+    counts[kind] = (counts[kind] || 0) + 1;
+    from = b;
+  }
+  text += source.slice(from);
+  return { text, marks, counts, unique: aliases.size, normalized: normalized !== source };
+}
+
+// Use a fence longer than any run in the data. Never interpolate outside it.
+export function markdown(text) {
+  let length = 3;
+  for (const m of text.matchAll(/`+/g)) length = Math.max(length, m[0].length + 1);
+  const fence = '`'.repeat(length);
+  return fence + 'text\n' + text + (text.endsWith('\n') ? '' : '\n') + fence + '\n';
+}
+
+const DEMO = ["09:41:02  INFO   Starting sign-in\n09:41:03  POST   /api/session\n      user=salma@example.com\n      ip=192.0.2.45:8443\n      Authorization: Bearer demo_782\n09:41:04  ERROR  401 Unauthorized\n      at /Users/Salma/app/login.ts:42\n09:41:05  RETRY  salma@example.com\n      from 192.0.2.45","10:15:12  INFO  Support callback\n      البريد: noor@example.org\n      الهاتف: ٠٥٠ ٠٠٠ ٠٠٠٠\n      كلمة المرور: \"مثال تجريبي\"\n      Cookie: sid=demo; theme=dark\n10:15:14  POST /callback → 504\n      host=[2001:db8::a]:443\n10:15:15  RETRY noor@example.org\n      timeout=2000ms"];
+// This file follows the shared engine and DEMO in the generated inline module.
+const $ = (id) => document.getElementById(id);
+const strings = {
+  en: {
+    title: 'Log redactor',
+    subtitle: 'Mask secrets and personal data before sharing a bug report.',
+    local: 'Processed locally',
+    theme: 'Switch color theme',
+    help: 'How it works',
+    close: 'Close',
+    input: 'Original log',
+    output: 'Redacted log',
+    sample: 'Sample',
+    load: 'Load sample',
+    another: 'Next sample',
+    upload: 'Open file',
+    clear: 'Clear log and custom masks',
+    drop: 'Drop one text file here',
+    inputHint: 'Paste a log here or drop a text file…',
+    outputHint: 'Your redacted log will appear here.',
+    download: 'Download redacted text',
+    md: 'Copy Markdown',
+    mdTip: 'Copy a fenced code block for GitHub',
+    copy: 'Copy result',
+    copied: 'Redacted text copied',
+    mdCopied: 'Markdown copied',
+    cleared: 'Log and masks cleared',
+    failed: 'Could not copy automatically',
+    manual: 'Copy manually',
+    manualHelp: 'Select all the text below, then copy it.',
+    summary: 'Detected',
+    noMatches: 'No known patterns matched',
+    empty: 'Waiting for input',
+    review: 'Review the result before sharing. Automated checks can miss sensitive data.',
+    normalized: 'Removed some invisible formatting. ',
+    count: (n) => n + ' masked',
+    sizeText: (n, k) => n + (n === 1 ? ' line' : ' lines') + ' · ' + k + ' KiB',
+    custom: 'Custom masks',
+    mask: 'Mask a word',
+    maskSelected: 'Mask selection',
+    add: 'Add',
+    done: 'Done',
+    remove: 'Remove',
+    termHint: 'e.g. internal project name',
+    termsHint:
+      'Hide every exact occurrence, including parts of words. Matching is case-sensitive. Up to 24 entries, 120 characters each. Clear the log to remove all.',
+    duplicate: 'This entry is already on the list.',
+    noTerm: 'Use a non-empty, single-line value up to 120 characters.',
+    term: 'At most 24 entries, up to 120 characters each.',
+    hiddenWord: (n) => 'Custom masks (' + n + ')',
+    KEY: 'Private key',
+    SECRET: 'Secret',
+    EMAIL: 'Email',
+    USER: 'User path',
+    IP: 'IP',
+    PHONE: 'Phone',
+    COOKIE: 'Cookie',
+    CUSTOM: 'Custom',
+    size: 'Too large. Use up to 512 KiB of UTF-8 text.',
+    lines: 'Use at most 12,000 lines per log.',
+    binary: 'Open plain UTF-8 text with no null bytes.',
+    read: 'Could not read this file as UTF-8 text.',
+    complexity: 'Too many matches to display. Split the log or remove a broad custom mask.',
+    inputError: 'Could not process this input. Output is disabled.',
+    tooMany: 'Open one file at a time.',
+    replace: 'Replace the current log with the sample?',
+    replaceFile: 'Replace the current log with this file?',
+    guide: [
+      [
+        '1. Add a log',
+        'Paste over the example or open a plain UTF-8 file up to 512 KiB and 12,000 lines. The preview updates automatically. The example uses made-up data.',
+      ],
+      [
+        '2. Check what changed',
+        'Colors show common credentials, emails, network addresses, phone numbers and user paths. Identical matches of one type share a label within a log. Select text in the original and choose Mask selection to add an exact custom mask.',
+      ],
+      [
+        '3. Review every line',
+        'Names, addresses, unusual formats and encoded secrets can be missed. Labels can reveal patterns. Check the entire result before copying, saving or pasting it elsewhere. Markdown wraps the result in a code block.',
+      ],
+      [
+        'What stays on this device',
+        'This page does not upload logs, save history or contact any API. For private work, use the downloaded page offline in a trusted browser. Clipboard sync, extensions, downloads and browser recovery are outside this page’s control. Clear removes the visible log and custom masks.',
+      ],
+    ],
+  },
+  ar: {
+    title: 'تنقيح سجلات الأخطاء',
+    subtitle: 'أخفِ مفاتيح الوصول والبيانات الشخصية على جهازك قبل مشاركة بلاغ الخطأ.',
+    local: 'المعالجة على جهازك',
+    theme: 'تبديل المظهر',
+    help: 'طريقة الاستخدام',
+    close: 'إغلاق',
+    input: 'السجل الأصلي',
+    output: 'السجل المنقّح',
+    sample: 'مثال',
+    load: 'تحميل المثال',
+    another: 'مثال آخر',
+    upload: 'فتح ملف',
+    clear: 'مسح السجل والكلمات المخصّصة',
+    drop: 'أفلت ملفًا نصيًا واحدًا هنا',
+    inputHint: 'الصق السجل هنا أو اسحب ملفًا نصيًا…',
+    outputHint: 'ستظهر النتيجة المنقّحة هنا.',
+    download: 'تنزيل النص المنقّح',
+    md: 'نسخ Markdown',
+    mdTip: 'نسخ النتيجة بتنسيق مناسب لبلاغ GitHub',
+    copy: 'نسخ النتيجة',
+    copied: 'تم نسخ النص المنقّح',
+    mdCopied: 'تم نسخ النص بتنسيق Markdown',
+    cleared: 'تم مسح السجل والكلمات',
+    failed: 'تعذّر النسخ التلقائي',
+    manual: 'نسخ يدوي',
+    manualHelp: 'حدّد النص أدناه بالكامل ثم انسخه.',
+    summary: 'البيانات المخفية',
+    noMatches: 'لم يُكتشف نمط معروف',
+    empty: 'بانتظار السجل',
+    review: 'راجع النتيجة قبل مشاركتها. قد يفوت الفحص بعض البيانات الحساسة.',
+    normalized: 'أُزيلت بعض علامات التنسيق غير المرئية. ',
+    count: (n) => 'تم إخفاء ' + n,
+    sizeText: (n, k) => n + ' سطر · ' + k + ' KiB',
+    custom: 'إخفاء كلمات مخصّصة',
+    mask: 'إخفاء كلمة',
+    maskSelected: 'إخفاء التحديد',
+    add: 'إضافة',
+    done: 'تم',
+    remove: 'إزالة',
+    termHint: 'مثل اسم مشروع داخلي',
+    termsHint:
+      'ستُخفى كل مطابقة حرفية حتى داخل الكلمات، مع مراعاة حالة الأحرف. يمكنك إضافة 24 عبارة، بحد أقصى 120 حرفًا للعبارة. يمسح زر الحذف السجل والعبارات معًا.',
+    duplicate: 'هذه العبارة موجودة بالفعل.',
+    noTerm: 'أدخل عبارة من سطر واحد لا تتجاوز 120 حرفًا.',
+    term: 'الحد 24 عبارة، حتى 120 حرفًا لكل عبارة.',
+    hiddenWord: (n) => 'كلمات مخصّصة (' + n + ')',
+    KEY: 'مفتاح خاص',
+    SECRET: 'بيانات دخول',
+    EMAIL: 'بريد',
+    USER: 'مسار مستخدم',
+    IP: 'عنوان IP',
+    PHONE: 'هاتف',
+    COOKIE: 'ملفات ارتباط',
+    CUSTOM: 'مخصّص',
+    size: 'حجم النص أكبر من 512 كيلوبايت بترميز UTF-8.',
+    lines: 'الحد الأقصى 12 ألف سطر لكل سجل.',
+    binary: 'اختر ملفًا نصيًا بترميز UTF-8 لا يتضمن محارف فارغة.',
+    read: 'تعذّرت قراءة الملف كنص بترميز UTF-8.',
+    complexity: 'عدد المطابقات كبير جدًا. قسّم السجل أو أزل الكلمة التي تتكرّر كثيرًا.',
+    inputError: 'تعذّرت المعالجة. تم إيقاف تصدير النتيجة.',
+    tooMany: 'اختر ملفًا واحدًا كل مرة.',
+    replace: 'تريد استبدال السجل الحالي بالمثال؟',
+    replaceFile: 'تريد استبدال السجل الحالي بمحتوى الملف؟',
+    guide: [
+      [
+        '١. أدخل السجل',
+        'الصق النص مكان المثال أو افتح ملفًا نصيًا بترميز UTF-8 حتى 512 كيلوبايت و12 ألف سطر. تتحدّث النتيجة تلقائيًا. بيانات المثال وهمية.',
+      ],
+      [
+        '٢. راجع ما تغيّر',
+        'تميّز الألوان بيانات الدخول والبريد وعناوين الشبكة وأرقام الهواتف ومسارات المستخدمين. يتكرر الرمز نفسه عند تكرار نفس القيمة من نفس النوع في السجل. لإخفاء اسم إضافي، حدّده في النص الأصلي واضغط على إخفاء التحديد.',
+      ],
+      [
+        '٣. تحقّق من كل سطر',
+        'قد تبقى أسماء أو عناوين أو أسرار مشفّرة أو مكتوبة بصيغ غير معتادة. قد تدل الرموز المتكرّرة على علاقات بين البيانات. راجع النتيجة قبل نسخها أو حفظها. خيار Markdown ينسّق النص ككتلة كود لبلاغات GitHub.',
+      ],
+      [
+        'الخصوصية',
+        'تعالج الصفحة النص على جهازك دون رفع السجل أو حفظ سجل استخدام. للبيانات الخاصة، افتح النسخة المحمّلة دون اتصال في متصفّح موثوق. مزامنة الحافظة وإضافات المتصفّح والملفات المحمّلة واستعادة الجلسات خارج تحكّم الأداة. زر الحذف يمسح السجل الظاهر والكلمات المخصّصة.',
+      ],
+    ],
+  },
+};
+let lang =
+  location.hash === '#ar' || (location.hash !== '#en' && navigator.language.startsWith('ar'))
+    ? 'ar'
+    : 'en';
+let t = strings[lang];
+const input = $('input');
+const output = $('output');
+const terms = [];
+let result = null;
+let toastTimeout;
+let exampleIndex = 0;
+let isExample = true;
+let revision = 0;
+let pending = 0;
+
+function element(tag, text, className) {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+function notify(message) {
+  clearTimeout(toastTimeout);
+  $('toast').textContent = message;
+  $('toast').hidden = false;
+  toastTimeout = setTimeout(() => {
+    $('toast').hidden = true;
+  }, 2400);
+}
+function errorMessage(code) {
+  $('error').textContent = t[code] || t.inputError;
+  $('error').hidden = false;
+}
+function applyLanguage() {
+  t = strings[lang];
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  document.title = 'XeeShield · ' + t.title;
+  document.querySelectorAll('[data-t]').forEach((el) => {
+    el.textContent = t[el.dataset.t];
+  });
+  document.querySelectorAll('[data-tip]').forEach((el) => {
+    el.title = t[el.dataset.tip];
+    el.setAttribute('aria-label', el.title);
+  });
+  const language = $('lang').querySelector('span');
+  language.lang = lang === 'ar' ? 'en' : 'ar';
+  language.textContent = lang === 'ar' ? 'English' : 'العربية';
+  input.placeholder = t.inputHint;
+  $('term').placeholder = t.termHint;
+  $('guide').replaceChildren(...t.guide.flatMap(([h, p]) => [element('h3', h), element('p', p)]));
+  refresh();
+}
+function theme(dark) {
+  document.documentElement.classList.toggle('dark', dark);
+  $('theme')
+    .querySelector('use')
+    .setAttribute('href', dark ? '#i-sun' : '#i-moon');
+}
+function maskLabel() {
+  const n = input.selectionEnd - input.selectionStart;
+  $('maskText').textContent =
+    n && n <= MAX_TERM_LENGTH && document.activeElement === input
+      ? t.maskSelected
+      : terms.length
+        ? t.hiddenWord(terms.length)
+        : t.mask;
+}
+function invalidate() {
+  result = null;
+  for (const id of ['copy', 'markdown', 'download']) $(id).disabled = true;
+  $('error').hidden = true;
+  $('toast').hidden = true;
+  $('manualOutput').value = '';
+  $('counts').replaceChildren();
+  $('size').textContent = '';
+  $('total').hidden = true;
+  $('notice').textContent = t.review;
+  output.replaceChildren(element('span', t.outputHint, 'empty'));
+}
+function refresh() {
+  cancelAnimationFrame(pending);
+  invalidate();
+  maskLabel();
+  $('sample').hidden = !isExample;
+  $('example').querySelector('span').textContent = isExample ? t.another : t.load;
+  $('clear').disabled = false;
+  if (!input.value) {
+    $('counts').textContent = t.empty;
+    return;
+  }
+  try {
+    const next = redact(input.value, { terms });
+    const frag = document.createDocumentFragment();
+    let prev = 0;
+    for (const { start, end, kind } of next.marks) {
+      frag.append(next.text.slice(prev, start));
+      const label = element('mark', next.text.slice(start, end), kind);
+      label.dir = 'ltr';
+      label.title = t[kind];
+      frag.append(label);
+      prev = end;
+    }
+    frag.append(next.text.slice(prev));
+    output.replaceChildren(frag);
+    $('total').hidden = false;
+    $('total').textContent = t.count(next.marks.length);
+    $('total').classList.toggle('idle', !next.marks.length);
+    $('notice').textContent = (next.normalized ? t.normalized : '') + t.review;
+    $('size').textContent = t.sizeText(
+      input.value.split('\n').length,
+      (encoder.encode(input.value).length / 1024).toFixed(1),
+    );
+    for (const [kind, count] of Object.entries(next.counts)) {
+      const chip = element('span', t[kind], 'chip ' + kind);
+      chip.append(element('b', count));
+      $('counts').append(chip);
+    }
+    if (!next.marks.length) $('counts').textContent = t.noMatches;
+    result = next;
+    for (const id of ['copy', 'markdown', 'download']) $(id).disabled = !next.text;
+  } catch (e) {
+    invalidate();
+    errorMessage(e instanceof RedactionError ? e.code : 'inputError');
+  }
+}
+
+function setLog(value, demo = false) {
+  revision++;
+  input.value = value;
+  input.scrollTop = output.scrollTop = 0;
+  isExample = demo;
+  refresh();
+}
+function clearMasks() {
+  terms.length = 0;
+  $('terms').replaceChildren();
+  $('term').value = '';
+}
+function showMasks() {
+  $('terms').replaceChildren();
+  for (const value of terms) {
+    const row = element('div', '', 'word');
+    const button = element('button', t.remove, 'compact');
+    button.onclick = () => {
+      terms.splice(terms.indexOf(value), 1);
+      $('termError').textContent = '';
+      showMasks();
+      refresh();
+    };
+    row.append(element('bdi', value), button);
+    $('terms').append(row);
+  }
+}
+function addMask() {
+  const term = $('term').value;
+  let error = '';
+  if (!term.trim() || term.length > MAX_TERM_LENGTH || /[\r\n]/.test(term)) error = t.noTerm;
+  else if (terms.length >= MAX_TERMS) error = t.term;
+  else if (terms.includes(term)) error = t.duplicate;
+  $('termError').textContent = error;
+  if (error) return;
+  terms.push(term);
+  $('term').value = '';
+  input.setSelectionRange(0, 0);
+  showMasks();
+  refresh();
+  $('term').focus();
+}
+$('mask').onclick = () => {
+  const selected = input.value.slice(input.selectionStart, input.selectionEnd);
+  $('term').value = selected.length <= MAX_TERM_LENGTH && !selected.includes('\n') ? selected : '';
+  $('termError').textContent = selected && !$('term').value ? t.noTerm : '';
+  showMasks();
+  $('customBox').showModal();
+  $('term').focus();
+};
+$('term').onkeydown = (e) => {
+  if (e.key === 'Enter' && !e.isComposing) addMask();
+};
+$('addTerm').onclick = addMask;
+$('customBox').onclose = () => {
+  $('terms').replaceChildren();
+  $('term').value = '';
+};
+$('helpBtn').onclick = $('more').onclick = () => $('helpBox').showModal();
+$('manualBox').onclose = () => {
+  $('manualOutput').value = '';
+};
+document.querySelectorAll('.close').forEach((el) => {
+  el.onclick = () => el.closest('dialog').close();
+});
+document.querySelectorAll('dialog').forEach((el) => {
+  el.onclick = (e) => {
+    if (e.target !== el) return;
+    const r = el.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)
+      el.close();
+  };
+});
+$('theme').onclick = () => theme(!document.documentElement.classList.contains('dark'));
+$('lang').onclick = () => {
+  lang = lang === 'ar' ? 'en' : 'ar';
+  applyLanguage();
+};
+$('example').onclick = () => {
+  if (!input.value || isExample || confirm(t.replace)) {
+    clearMasks();
+    exampleIndex = isExample ? 1 - exampleIndex : 0;
+    setLog(DEMO[exampleIndex], true);
+  }
+};
+$('clear').onclick = () => {
+  clearMasks();
+  setLog('');
+  input.focus();
+  notify(t.cleared);
+};
+input.onpaste = (e) => {
+  if (isExample && e.clipboardData) {
+    const value = e.clipboardData.getData('text/plain');
+    if (value) {
+      e.preventDefault();
+      setLog(value);
+    }
+  }
+};
+input.oninput = () => {
+  revision++;
+  isExample = false;
+  cancelAnimationFrame(pending);
+  invalidate();
+  $('sample').hidden = true;
+  $('clear').disabled = false;
+  pending = requestAnimationFrame(refresh);
+};
+input.onselect = input.onkeyup = input.onclick = maskLabel;
+
+async function openFile(files) {
+  if (!files.length) return;
+  if (input.value && !isExample && !confirm(t.replaceFile)) return;
+  const version = ++revision;
+  // Even an invalid replacement must not leave an older result exportable.
+  cancelAnimationFrame(pending);
+  isExample = false;
+  input.value = '';
+  refresh();
+  const file = files[0];
+  if (files.length !== 1) return errorMessage('tooMany');
+  if (file.size > MAX_BYTES) return errorMessage('size');
+  try {
+    const value = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer());
+    if (revision === version) setLog(value);
+  } catch {
+    if (revision === version) errorMessage('read');
+  }
+}
+$('upload').onclick = () => $('file').click();
+$('file').onchange = () => {
+  const files = Array.from($('file').files);
+  $('file').value = '';
+  openFile(files);
+};
+document.addEventListener('dragover', (e) => {
+  e.preventDefault();
+  if (e.dataTransfer.types.includes('Files')) $('sourcePanel').classList.add('dropping');
+});
+document.addEventListener('dragleave', (e) => {
+  if (!e.relatedTarget) $('sourcePanel').classList.remove('dropping');
+});
+document.addEventListener('drop', (e) => {
+  e.preventDefault();
+  $('sourcePanel').classList.remove('dropping');
+  if (!document.querySelector('dialog[open]')) openFile(e.dataTransfer.files);
+});
+
+async function copyResult(md) {
+  const current = result;
+  if (!current) return;
+  const value = md ? markdown(current.text) : current.text;
+  try {
+    await navigator.clipboard.writeText(value);
+    if (current === result) notify(md ? t.mdCopied : t.copied);
+  } catch {
+    if (current !== result) return;
+    $('manualOutput').value = value;
+    $('manualBox').showModal();
+    $('manualOutput').select();
+  }
+}
+$('copy').onclick = () => copyResult(false);
+$('markdown').onclick = () => copyResult(true);
+$('download').onclick = () => {
+  if (!result) return;
+  const url = URL.createObjectURL(new Blob([result.text], { type: 'text/plain;charset=utf-8' }));
+  const a = document.createElement('a');
+  a.download = 'xeeshield-redacted.txt';
+  a.href = url;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+};
+window.addEventListener('pagehide', () => {
+  document.querySelectorAll('dialog[open]').forEach((d) => d.close());
+  clearMasks();
+  setLog('');
+});
+theme(matchMedia('(prefers-color-scheme: dark)').matches);
+input.disabled = false;
+input.value = DEMO[exampleIndex];
+applyLanguage();
+</script>
+</body>
+</html>
